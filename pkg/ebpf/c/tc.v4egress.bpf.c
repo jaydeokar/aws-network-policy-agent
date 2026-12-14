@@ -12,7 +12,7 @@
 #define RESERVED_IP_PROTOCOL 255
 #define ANY_IP_PROTOCOL 254
 #define ANY_PORT 0
-#define MAX_PORT_PROTOCOL 24
+#define MAX_PORT_PROTOCOL 48
 #define POLICIES_APPLIED 0
 #define DEFAULT_ALLOW 1
 #define DEFAULT_DENY 2
@@ -161,6 +161,10 @@ static __always_inline int evaluateClusterPolicyByLookUp(struct keystruct trie_k
 	}
 
 	for (int i = 0; i < MAX_PORT_PROTOCOL; i++, trie_val++){
+
+		if (trie_val->protocol == 0) {
+			break; // unused padding slot - real entries are always written before padding, so every match has already been recorded
+		}
 
 		__u32 priority = trie_val->priority/10;
 		__u32 action = trie_val->priority%10;
@@ -571,5 +575,5 @@ int handle_egress(struct __sk_buff *skb)
 	return BPF_OK;
 }
 
-const volatile __u32 NPA_FILE_VERSION = 3;
+const volatile __u32 NPA_FILE_VERSION = 4;
 char _license[] SEC("license") = "GPL";

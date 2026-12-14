@@ -328,7 +328,11 @@ func TestComputeTrieValue(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := ComputeTrieValue(tt.args.Ports, tt.args.allowAll, tt.args.denyAll)
-			assert.Equal(t, tt.want, got)
+			// want literals above only spell out the real entries; ComputeTrieValue
+			// zero-pads the rest out to TRIE_VALUE_LENGTH, so pad want the same way
+			// instead of hardcoding TRIE_VALUE_LENGTH-sized literals.
+			want := append(append([]byte{}, tt.want...), make([]byte, TRIE_VALUE_LENGTH-len(tt.want))...)
+			assert.Equal(t, want, got)
 		})
 	}
 }
