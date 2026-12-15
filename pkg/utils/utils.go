@@ -27,8 +27,8 @@ var (
 	ANY_IP_PROTOCOL                 = 254
 	TRIE_KEY_LENGTH                 = 8
 	TRIE_V6_KEY_LENGTH              = 20
-	TRIE_VALUE_LENGTH               = 288
-	ADMIN_TRIE_VALUE_LENGTH         = 384
+	TRIE_VALUE_LENGTH               = 1152
+	ADMIN_TRIE_VALUE_LENGTH         = 1536
 	PE_PRIORITY                     = 1500
 	BPF_PROGRAMS_PIN_PATH_DIRECTORY = "/sys/fs/bpf/globals/aws/programs/"
 	BPF_MAPS_PIN_PATH_DIRECTORY     = "/sys/fs/bpf/globals/aws/maps/"
