@@ -27,7 +27,7 @@ var (
 	ANY_IP_PROTOCOL                 = 254
 	TRIE_KEY_LENGTH                 = 8
 	TRIE_V6_KEY_LENGTH              = 20
-	MAX_PORT_PROTOCOL               = 128 // namespace-policy slots; must match MAX_PORT_PROTOCOL in the tc.*.bpf.c files
+	MAX_PORT_PROTOCOL               = 256 // namespace-policy slots; must match MAX_PORT_PROTOCOL in the tc.*.bpf.c files
 	TRIE_SLOT_SIZE                  = 6   // struct lpm_trie_val: u8 protocol, u8 pad, u16 start_port, u16 end_port
 	TRIE_VALUE_LENGTH               = MAX_PORT_PROTOCOL * TRIE_SLOT_SIZE
 	ADMIN_TRIE_VALUE_LENGTH         = 1536

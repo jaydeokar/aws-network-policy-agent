@@ -13,7 +13,7 @@
 #define RESERVED_IP_PROTOCOL 255
 #define ANY_IP_PROTOCOL 254
 #define ANY_PORT 0
-#define MAX_PORT_PROTOCOL 128
+#define MAX_PORT_PROTOCOL 256
 #define MAX_CP_PORT_PROTOCOL 96 // cluster-policy maps keep 16 B unpacked slots
 #define POLICIES_APPLIED 0
 #define DEFAULT_ALLOW 1
