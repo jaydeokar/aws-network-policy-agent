@@ -19,20 +19,23 @@ import (
 )
 
 var (
-	TCP_PROTOCOL_NUMBER             = 6
-	UDP_PROTOCOL_NUMBER             = 17
-	SCTP_PROTOCOL_NUMBER            = 132
-	ICMP_PROTOCOL_NUMBER            = 1
-	RESERVED_IP_PROTOCOL_NUMBER     = 255 // 255 is a reserved protocol value in the IP header
-	ANY_IP_PROTOCOL                 = 254
-	TRIE_KEY_LENGTH                 = 8
-	TRIE_V6_KEY_LENGTH              = 20
-	MAX_PORT_PROTOCOL               = 128 // namespace-policy slots; must match MAX_PORT_PROTOCOL in the tc.*.bpf.c files
-	TRIE_SLOT_SIZE                  = 6   // struct lpm_trie_val: u8 protocol, u8 pad, u16 start_port, u16 end_port
-	TRIE_VALUE_LENGTH               = MAX_PORT_PROTOCOL * TRIE_SLOT_SIZE
-	MAX_CP_PORT_PROTOCOL            = 128 // cluster-policy slots; must match MAX_CP_PORT_PROTOCOL in the tc.*.bpf.c files
-	ADMIN_TRIE_SLOT_SIZE            = 8   // struct lpm_cp_trie_val: u8 protocol, u8 pad, u16 priority, u16 start_port, u16 end_port
-	ADMIN_TRIE_VALUE_LENGTH         = MAX_CP_PORT_PROTOCOL * ADMIN_TRIE_SLOT_SIZE
+	TCP_PROTOCOL_NUMBER         = 6
+	UDP_PROTOCOL_NUMBER         = 17
+	SCTP_PROTOCOL_NUMBER        = 132
+	ICMP_PROTOCOL_NUMBER        = 1
+	RESERVED_IP_PROTOCOL_NUMBER = 255 // 255 is a reserved protocol value in the IP header
+	ANY_IP_PROTOCOL             = 254
+	TRIE_KEY_LENGTH             = 8
+	TRIE_V6_KEY_LENGTH          = 20
+	MAX_PORT_PROTOCOL           = 164 // namespace-policy slots; must match MAX_PORT_PROTOCOL in the tc.*.bpf.c files
+	TRIE_SLOT_SIZE              = 6   // struct lpm_trie_val: u8 protocol, u8 pad, u16 start_port, u16 end_port
+	TRIE_VALUE_LENGTH           = MAX_PORT_PROTOCOL * TRIE_SLOT_SIZE
+	MAX_CP_PORT_PROTOCOL        = 123 // cluster-policy slots; must match MAX_CP_PORT_PROTOCOL in the tc.*.bpf.c files
+	ADMIN_TRIE_SLOT_SIZE        = 8   // struct lpm_cp_trie_val: u8 protocol, u8 pad, u16 priority, u16 start_port, u16 end_port
+	ADMIN_TRIE_VALUE_LENGTH     = MAX_CP_PORT_PROTOCOL * ADMIN_TRIE_SLOT_SIZE
+	// Kernel LPM-trie nodes (leaf and branch) are value+36 B rounded up to a slab class and an
+	// entry costs about two nodes. Both caps are chosen so value+36 B sits at the top of this class.
+	TRIE_NODE_SIZE_CLASS            = 1024
 	PE_PRIORITY                     = 1500
 	BPF_PROGRAMS_PIN_PATH_DIRECTORY = "/sys/fs/bpf/globals/aws/programs/"
 	BPF_MAPS_PIN_PATH_DIRECTORY     = "/sys/fs/bpf/globals/aws/maps/"
