@@ -862,3 +862,17 @@ func TestGetPodNamespaceFromPodIdentifier(t *testing.T) {
 		t.Errorf("GetPodNamespaceFromPodIdentifier(%q) = %q, %v, want \"\", false", legacy, got, ok)
 	}
 }
+
+// TestTrieValueSizeClass pins the trie value sizes to the top of a kernel slab class: a node is
+// value+36 B, so the current cap fits the class and one more slot would spill into the next one
+// (doubling the per-entry memory).
+func TestTrieValueSizeClass(t *testing.T) {
+	const nodeOverhead = 36
+	for name, c := range map[string]struct{ value, slot int }{
+		"namespace": {TRIE_VALUE_LENGTH, TRIE_SLOT_SIZE},
+		"cluster":   {ADMIN_TRIE_VALUE_LENGTH, ADMIN_TRIE_SLOT_SIZE},
+	} {
+		assert.LessOrEqual(t, c.value+nodeOverhead, TRIE_NODE_SIZE_CLASS, "%s value must fit the node size class", name)
+		assert.Greater(t, c.value+c.slot+nodeOverhead, TRIE_NODE_SIZE_CLASS, "%s cap should sit at the top of the class", name)
+	}
+}
