@@ -27,7 +27,9 @@ var (
 	ANY_IP_PROTOCOL                 = 254
 	TRIE_KEY_LENGTH                 = 8
 	TRIE_V6_KEY_LENGTH              = 20
-	TRIE_VALUE_LENGTH               = 1152
+	MAX_PORT_PROTOCOL               = 96 // namespace-policy slots; must match MAX_PORT_PROTOCOL in the tc.*.bpf.c files
+	TRIE_SLOT_SIZE                  = 6  // struct lpm_trie_val: u8 protocol, u8 pad, u16 start_port, u16 end_port
+	TRIE_VALUE_LENGTH               = MAX_PORT_PROTOCOL * TRIE_SLOT_SIZE
 	ADMIN_TRIE_VALUE_LENGTH         = 1536
 	PE_PRIORITY                     = 1500
 	BPF_PROGRAMS_PIN_PATH_DIRECTORY = "/sys/fs/bpf/globals/aws/programs/"
@@ -401,6 +403,16 @@ func deriveProtocolValueForCPE(l4Info v1alpha1.Port) int {
 	return protocol
 }
 
+// putTrieSlot writes one packed 6 B slot (struct lpm_trie_val) at off and
+// returns the offset of the next slot.
+func putTrieSlot(value []byte, off, protocol, startPort, endPort int) int {
+	value[off] = uint8(protocol)
+	value[off+1] = 0
+	binary.LittleEndian.PutUint16(value[off+2:off+4], uint16(startPort))
+	binary.LittleEndian.PutUint16(value[off+4:off+6], uint16(endPort))
+	return off + TRIE_SLOT_SIZE
+}
+
 func ComputeTrieValue(l4Info []v1alpha1.Port, allowAll, denyAll bool) []byte {
 	var startPort, endPort, protocol int
 
@@ -413,18 +425,13 @@ func ComputeTrieValue(l4Info []v1alpha1.Port, allowAll, denyAll bool) []byte {
 
 	if allowAll || denyAll {
 		protocol = deriveProtocolValue(v1alpha1.Port{}, allowAll, denyAll)
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(protocol))
-		startOffset += 4
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(startPort))
-		startOffset += 4
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(endPort))
-		startOffset += 4
+		startOffset = putTrieSlot(value, startOffset, protocol, startPort, endPort)
 		log().Debugf("L4 values: protocol: %v startPort: %v endPort: %v", protocol, startPort, endPort)
 	}
 
 	for _, l4Entry := range l4Info {
 		if startOffset >= TRIE_VALUE_LENGTH {
-			log().Error("No.of unique port/protocol combinations supported for a single endpoint exceeded the supported maximum of 24")
+			log().Errorf("No.of unique port/protocol combinations supported for a single endpoint exceeded the supported maximum of %d", MAX_PORT_PROTOCOL)
 			return value
 		}
 		endPort = 0
@@ -439,12 +446,7 @@ func ComputeTrieValue(l4Info []v1alpha1.Port, allowAll, denyAll bool) []byte {
 			endPort = int(*l4Entry.EndPort)
 		}
 		log().Debugf("L4 values: protocol: %v startPort: %v endPort: %v", protocol, startPort, endPort)
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(protocol))
-		startOffset += 4
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(startPort))
-		startOffset += 4
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(endPort))
-		startOffset += 4
+		startOffset = putTrieSlot(value, startOffset, protocol, startPort, endPort)
 	}
 
 	return value

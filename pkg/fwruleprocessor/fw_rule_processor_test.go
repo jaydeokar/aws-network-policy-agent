@@ -579,18 +579,16 @@ func TestFirewallRuleProcessor_ShouldSkipRule(t *testing.T) {
 }
 
 // decodeTrieValuePorts decodes a TRIE value produced by utils.ComputeTrieValue
-// into the list of start ports it encodes. Each entry is 12 bytes:
-// protocol (4) + startPort (4) + endPort (4), little-endian. Unused trailing
-// entries have protocol == 0 and are skipped.
+// into the list of start ports it encodes. Each slot is 6 bytes (struct
+// lpm_trie_val): protocol (u8) + pad (u8) + startPort (u16) + endPort (u16),
+// little-endian. Unused trailing slots have protocol == 0 and are skipped.
 func decodeTrieValuePorts(value []byte) []int {
 	var ports []int
-	for off := 0; off+12 <= len(value); off += 12 {
-		protocol := binary.LittleEndian.Uint32(value[off : off+4])
-		if protocol == 0 {
+	for off := 0; off+6 <= len(value); off += 6 {
+		if value[off] == 0 {
 			continue
 		}
-		startPort := binary.LittleEndian.Uint32(value[off+4 : off+8])
-		ports = append(ports, int(startPort))
+		ports = append(ports, int(binary.LittleEndian.Uint16(value[off+2:off+4])))
 	}
 	return ports
 }
@@ -1150,17 +1148,17 @@ func decodeFirewallMap(t *testing.T, got map[string][]byte) map[string]string {
 		}
 		prefix := netip.PrefixFrom(addr, int(binary.LittleEndian.Uint32(b[0:4])))
 		var entries []string
-		for off := 0; off+12 <= len(v); off += 12 {
-			switch protocol := int(binary.LittleEndian.Uint32(v[off : off+4])); protocol {
+		for off := 0; off+6 <= len(v); off += 6 {
+			switch protocol := int(v[off]); protocol {
 			case 0:
 			case utils.ANY_IP_PROTOCOL:
 				entries = append(entries, "any")
 			case utils.RESERVED_IP_PROTOCOL_NUMBER:
 				entries = append(entries, "deny")
 			case utils.TCP_PROTOCOL_NUMBER:
-				entries = append(entries, fmt.Sprintf("tcp/%d", binary.LittleEndian.Uint32(v[off+4:off+8])))
+				entries = append(entries, fmt.Sprintf("tcp/%d", binary.LittleEndian.Uint16(v[off+2:off+4])))
 			default:
-				entries = append(entries, fmt.Sprintf("proto%d/%d", protocol, binary.LittleEndian.Uint32(v[off+4:off+8])))
+				entries = append(entries, fmt.Sprintf("proto%d/%d", protocol, binary.LittleEndian.Uint16(v[off+2:off+4])))
 			}
 		}
 		sort.Strings(entries)

@@ -13,6 +13,7 @@
 #define ANY_IP_PROTOCOL 254
 #define ANY_PORT 0
 #define MAX_PORT_PROTOCOL 96
+#define MAX_CP_PORT_PROTOCOL 96 // cluster-policy maps keep 16 B unpacked slots
 #define POLICIES_APPLIED 0
 #define DEFAULT_ALLOW 1
 #define DEFAULT_DENY 2
@@ -66,9 +67,10 @@ struct lpm_trie_key {
 };
 
 struct lpm_trie_val {
-    __u32 protocol;
-    __u32 start_port;
-    __u32 end_port;
+    __u8  protocol;
+    __u8  pad;
+    __u16 start_port;
+    __u16 end_port;
 };
 
 struct lpm_cp_trie_val {
@@ -108,7 +110,7 @@ struct data_t {
 struct bpf_map_def_pvt SEC("maps") cp_egress_map = {
 	.type = BPF_MAP_TYPE_LPM_TRIE,
 	.key_size = sizeof(struct lpm_trie_key),
-	.value_size = sizeof(struct lpm_cp_trie_val[MAX_PORT_PROTOCOL]),
+	.value_size = sizeof(struct lpm_cp_trie_val[MAX_CP_PORT_PROTOCOL]),
 	.max_entries = 65536,
 	.map_flags = BPF_F_NO_PREALLOC,
 	.pinning = PIN_GLOBAL_NS,
@@ -160,7 +162,7 @@ static __always_inline int evaluateClusterPolicyByLookUp(struct keystruct trie_k
 		return ACTION_PASS;
 	}
 
-	for (int i = 0; i < MAX_PORT_PROTOCOL; i++, trie_val++){
+	for (int i = 0; i < MAX_CP_PORT_PROTOCOL; i++, trie_val++){
 
 		if (trie_val->protocol == 0) {
 			break; // unused padding slot - real entries are always written before padding, so every match has already been recorded
