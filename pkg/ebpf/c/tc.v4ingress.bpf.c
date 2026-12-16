@@ -14,7 +14,7 @@
 #define ANY_IP_PROTOCOL 254
 #define ANY_PORT 0
 #define MAX_PORT_PROTOCOL 128
-#define MAX_CP_PORT_PROTOCOL 96 // cluster-policy maps keep 16 B unpacked slots
+#define MAX_CP_PORT_PROTOCOL 128
 #define POLICIES_APPLIED 0
 #define DEFAULT_ALLOW 1
 #define DEFAULT_DENY 2
@@ -74,10 +74,11 @@ struct lpm_trie_val {
 };
 
 struct lpm_cp_trie_val {
-    __u32 protocol;
-    __u32 priority;
-    __u32 start_port;
-    __u32 end_port;
+    __u8  protocol;
+    __u8  pad;
+    __u16 priority;   // priority*10 + action, at most 30002
+    __u16 start_port;
+    __u16 end_port;
 };
 
 struct conntrack_key {

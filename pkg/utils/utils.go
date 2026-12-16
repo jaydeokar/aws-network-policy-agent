@@ -30,7 +30,9 @@ var (
 	MAX_PORT_PROTOCOL               = 128 // namespace-policy slots; must match MAX_PORT_PROTOCOL in the tc.*.bpf.c files
 	TRIE_SLOT_SIZE                  = 6   // struct lpm_trie_val: u8 protocol, u8 pad, u16 start_port, u16 end_port
 	TRIE_VALUE_LENGTH               = MAX_PORT_PROTOCOL * TRIE_SLOT_SIZE
-	ADMIN_TRIE_VALUE_LENGTH         = 1536
+	MAX_CP_PORT_PROTOCOL            = 128 // cluster-policy slots; must match MAX_CP_PORT_PROTOCOL in the tc.*.bpf.c files
+	ADMIN_TRIE_SLOT_SIZE            = 8   // struct lpm_cp_trie_val: u8 protocol, u8 pad, u16 priority, u16 start_port, u16 end_port
+	ADMIN_TRIE_VALUE_LENGTH         = MAX_CP_PORT_PROTOCOL * ADMIN_TRIE_SLOT_SIZE
 	PE_PRIORITY                     = 1500
 	BPF_PROGRAMS_PIN_PATH_DIRECTORY = "/sys/fs/bpf/globals/aws/programs/"
 	BPF_MAPS_PIN_PATH_DIRECTORY     = "/sys/fs/bpf/globals/aws/maps/"
@@ -327,7 +329,7 @@ func ComputeTrieValueForCPE(l4Info []L4Rule) []byte {
 
 	for _, l4Entry := range l4Info {
 		if startOffset >= ADMIN_TRIE_VALUE_LENGTH {
-			log().Error("No.of unique port/protocol combinations supported for a single endpoint exceeded the supported maximum of 24")
+			log().Errorf("No.of unique port/protocol combinations supported for a single endpoint exceeded the supported maximum of %d", MAX_CP_PORT_PROTOCOL)
 			return value
 		}
 		startPort, endPort = 0, 0
@@ -355,14 +357,11 @@ func ComputeTrieValueForCPE(l4Info []L4Rule) []byte {
 		priority := l4Entry.Priority*10 + action
 
 		log().Debugf("L4 values: protocol: %v startPort: %v endPort: %v action: %v, priority: %v", protocol, startPort, endPort, l4Entry.Action, priority)
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(protocol))
-		startOffset += 4
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(priority))
-		startOffset += 4
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(startPort))
-		startOffset += 4
-		binary.LittleEndian.PutUint32(value[startOffset:startOffset+4], uint32(endPort))
-		startOffset += 4
+		value[startOffset] = uint8(protocol)
+		binary.LittleEndian.PutUint16(value[startOffset+2:startOffset+4], uint16(priority))
+		binary.LittleEndian.PutUint16(value[startOffset+4:startOffset+6], uint16(startPort))
+		binary.LittleEndian.PutUint16(value[startOffset+6:startOffset+8], uint16(endPort))
+		startOffset += ADMIN_TRIE_SLOT_SIZE
 	}
 
 	return value

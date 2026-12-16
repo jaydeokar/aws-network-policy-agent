@@ -11,16 +11,17 @@ import (
 
 	"github.com/aws/aws-network-policy-agent/api/v1alpha1"
 	"github.com/aws/aws-network-policy-agent/pkg/logger"
+	"github.com/aws/aws-network-policy-agent/pkg/utils"
 	corev1 "k8s.io/api/core/v1"
 )
 
-// The original deduplicator iterates a Go map, so encoded 16-byte rule slots
-// must be compared as a multiset; key bytes and all rule fields remain exact.
+// The original deduplicator iterates a Go map, so encoded rule slots
+// (now 8 bytes each) must be compared as a multiset; key bytes and all rule fields remain exact.
 func normalizedValues(m map[string][]byte) map[string][]string {
 	out := map[string][]string{}
 	for k, v := range m {
-		for i := 0; i < len(v); i += 16 {
-			out[k] = append(out[k], string(v[i:i+16]))
+		for i := 0; i < len(v); i += utils.ADMIN_TRIE_SLOT_SIZE {
+			out[k] = append(out[k], string(v[i:i+utils.ADMIN_TRIE_SLOT_SIZE]))
 		}
 		sort.Strings(out[k])
 	}

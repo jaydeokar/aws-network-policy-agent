@@ -690,16 +690,14 @@ func TestFWRuleProcessor_ExceptCIDRCanonicalization(t *testing.T) {
 }
 
 // decodeCPETrieValuePorts decodes a TRIE value produced by utils.ComputeTrieValueForCPE.
-// Each entry is 16 bytes: protocol (4) + priority (4) + startPort (4) + endPort (4).
+// Each slot is 8 bytes: protocol (u8) + pad (u8) + priority (u16) + startPort (u16) + endPort (u16).
 func decodeCPETrieValuePorts(value []byte) []int {
 	var ports []int
-	for off := 0; off+16 <= len(value); off += 16 {
-		protocol := binary.LittleEndian.Uint32(value[off : off+4])
-		if protocol == 0 {
+	for off := 0; off+8 <= len(value); off += 8 {
+		if value[off] == 0 {
 			continue
 		}
-		startPort := binary.LittleEndian.Uint32(value[off+8 : off+12])
-		ports = append(ports, int(startPort))
+		ports = append(ports, int(binary.LittleEndian.Uint16(value[off+4:off+6])))
 	}
 	return ports
 }
