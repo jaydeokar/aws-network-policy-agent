@@ -30,7 +30,7 @@ var (
 	MAX_PORT_PROTOCOL               = 128 // namespace-policy slots; must match MAX_PORT_PROTOCOL in the tc.*.bpf.c files
 	TRIE_SLOT_SIZE                  = 6   // struct lpm_trie_val: u8 protocol, u8 pad, u16 start_port, u16 end_port
 	TRIE_VALUE_LENGTH               = MAX_PORT_PROTOCOL * TRIE_SLOT_SIZE
-	MAX_CP_PORT_PROTOCOL            = 128 // cluster-policy slots; must match MAX_CP_PORT_PROTOCOL in the tc.*.bpf.c files
+	MAX_CP_PORT_PROTOCOL            = 122 // cluster-policy slots; must match MAX_CP_PORT_PROTOCOL in the tc.*.bpf.c files. Largest cap whose IPv6 trie node fits 1 KiB (128 slots = 1,024 B value needs 2 KiB)
 	ADMIN_TRIE_SLOT_SIZE            = 8   // struct lpm_cp_trie_val: u8 protocol, u8 pad, u16 priority, u16 start_port, u16 end_port
 	ADMIN_TRIE_VALUE_LENGTH         = MAX_CP_PORT_PROTOCOL * ADMIN_TRIE_SLOT_SIZE
 	PE_PRIORITY                     = 1500

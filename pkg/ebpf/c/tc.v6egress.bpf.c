@@ -13,7 +13,7 @@
 #define ANY_IP_PROTOCOL 254
 #define ANY_PORT 0
 #define MAX_PORT_PROTOCOL 128
-#define MAX_CP_PORT_PROTOCOL 128
+#define MAX_CP_PORT_PROTOCOL 122 // largest cap whose cp trie node fits a 1 KiB allocation for IPv6 keys; see utils.go
 #define POLICIES_APPLIED 0
 #define DEFAULT_ALLOW 1
 #define DEFAULT_DENY 2
