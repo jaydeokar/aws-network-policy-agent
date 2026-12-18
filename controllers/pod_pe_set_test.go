@@ -134,8 +134,8 @@ func TestPodIdentifierPEList_ConcurrentReaders(t *testing.T) {
 // value is already unspecified (mergeDuplicateL4Info builds it from a map).
 func normalizeTrieValue(v []byte) []byte {
 	var chunks [][]byte
-	for i := 0; i+12 <= len(v); i += 12 {
-		chunks = append(chunks, v[i:i+12])
+	for i := 0; i+utils.TRIE_SLOT_SIZE <= len(v); i += utils.TRIE_SLOT_SIZE {
+		chunks = append(chunks, v[i:i+utils.TRIE_SLOT_SIZE])
 	}
 	slices.SortFunc(chunks, bytes.Compare)
 	return bytes.Join(chunks, nil)
@@ -224,11 +224,11 @@ func TestClusterFirewallRules_IndependentOfClusterPolicyEndpointOrder(t *testing
 	tcp, udp := corev1.ProtocolTCP, corev1.ProtocolUDP
 	cidrs := []policyk8sawsv1.NetworkAddress{"10.0.0.0/8", "10.1.0.0/16", "10.1.2.0/24", "10.1.2.3", "10.1.2.3/32", "10.2.0.0/16", "10.161.0.0/8", "192.168.0.0/16", "192.168.1.1"}
 	actions := []policyk8sawsv1.ClusterNetworkPolicyRuleAction{policyk8sawsv1.ClusterNetworkPolicyRuleActionAccept, policyk8sawsv1.ClusterNetworkPolicyRuleActionDeny, policyk8sawsv1.ClusterNetworkPolicyRuleActionPass}
-	// 16-byte entries: protocol, priority, start port, end port.
+	// One chunk per cluster-policy slot: protocol, pad, priority, start port, end port.
 	normalize := func(v []byte) []byte {
 		var chunks [][]byte
-		for i := 0; i+16 <= len(v); i += 16 {
-			chunks = append(chunks, v[i:i+16])
+		for i := 0; i+utils.ADMIN_TRIE_SLOT_SIZE <= len(v); i += utils.ADMIN_TRIE_SLOT_SIZE {
+			chunks = append(chunks, v[i:i+utils.ADMIN_TRIE_SLOT_SIZE])
 		}
 		slices.SortFunc(chunks, bytes.Compare)
 		return bytes.Join(chunks, nil)
